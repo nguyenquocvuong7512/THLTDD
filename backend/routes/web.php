@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -19,8 +20,16 @@ Route::get('/', function () {
 
 // Admin CMS Routes
 Route::prefix('admin')->name('admin.')->group(function () {
-    // 1. Dashboard
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    // Auth Routes (Guest)
+    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+
+    // Protected Admin Routes
+    Route::middleware('auth')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+        // 1. Dashboard
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // 2. Quản lý Danh mục
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
@@ -69,5 +78,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/smart-matches', [SmartMatchController::class, 'index'])->name('smart_matches.index');
     Route::post('/smart-matches/create-exchange', [SmartMatchController::class, 'createExchangeFromMatch'])->name('smart_matches.create_exchange');
 
-    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit_logs.index');
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit_logs.index');
+    });
 });

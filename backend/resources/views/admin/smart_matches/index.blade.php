@@ -1,35 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Ghép Đôi Trao Đổi Thông Minh')
-@section('page-title', 'Ghép Đôi Trao Đổi Thông Minh')
-@section('page-subtitle', 'Thuật toán đối ứng 2 chiều tự động tìm kiếm người dùng có sách mong muốn qua MySQL View')
+@section('title', 'Ghép Đôi Sách Thông Minh')
+@section('page-title', 'Ghép Đôi Sách Thông Minh')
+@section('page-subtitle', 'Tự động gợi ý các cặp bạn đọc có sách phù hợp với danh sách yêu thích của nhau')
 
 @section('content')
-<!-- Card Giải Thích Kỹ Thuật (Cozy Technical Card) -->
-<div class="bg-warmwhite rounded-2xl border border-warmborder p-6 mb-6 shadow-sm">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="space-y-2">
-            <div class="flex items-center gap-2 flex-wrap">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-lavender-light text-lavender-dark">
-                    <i data-lucide="cpu" class="w-3.5 h-3.5"></i> MySQL 8.0+ View
-                </span>
-                <span class="font-title font-bold text-charcoal text-sm">
-                    Thuật Toán Ghép Đôi 2 Chiều: <code class="font-mono text-clay text-xs bg-clay-light px-2 py-0.5 rounded">v_smart_exchange_matches</code>
-                </span>
-            </div>
-            <p class="text-xs text-charcoallight max-w-2xl leading-relaxed">
-                Hệ thống tự động quét dữ liệu để phát hiện các cặp người dùng <strong class="text-charcoal">A & B</strong> thỏa mãn: 
-                A sở hữu cuốn sách B đang tìm kiếm trong Wishlist và ngược lại B sở hữu sách A mong muốn, 
-                đồng thời đề xuất khoản bù tiền công bằng dựa trên chênh lệch giá <code class="bg-cream px-1 rounded text-charcoal">ABS(b1.price - b2.price)</code>.
-            </p>
-        </div>
-        <div class="md:text-right shrink-0 bg-cream/50 p-4 rounded-xl border border-warmborder">
-            <div class="font-title font-bold text-3xl text-clay">{{ count($matches) }}</div>
-            <span class="text-[11px] text-charcoallight font-medium">Cặp ghép đôi tối ưu</span>
-        </div>
-    </div>
-</div>
-
 <!-- Bảng Cặp Ghép Đôi Thông Minh -->
 <div class="bg-warmwhite rounded-2xl border border-warmborder shadow-sm overflow-hidden mb-6">
     <div class="p-5 border-b border-warmborder flex items-center justify-between">

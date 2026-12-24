@@ -243,15 +243,29 @@
                     <span class="w-2 h-2 rounded-full bg-clay absolute top-2 right-2 ring-2 ring-warmwhite"></span>
                 </button>
 
-                <!-- Avatar Thủ Thư Anime -->
-                <div class="flex items-center gap-3 pl-2 border-l border-warmborder">
+                <!-- Avatar Thủ Thư Anime & Nút Đăng Xuất -->
+                <div class="flex items-center gap-3 pl-3 border-l border-warmborder">
                     <img src="https://api.dicebear.com/7.x/bottts/svg?seed=MikanLibrarian&backgroundColor=fdece8" 
                          alt="Thủ thư Mikan" 
                          class="w-10 h-10 rounded-full bg-clay-light border-2 border-warmborder shadow-sm object-cover">
                     <div class="hidden lg:block text-left">
-                        <div class="font-title font-bold text-xs text-charcoal leading-tight">Thủ thư Mikan</div>
-                        <div class="text-[11px] text-clay font-medium">Quản lý tiệm sách</div>
+                        <div class="font-title font-bold text-xs text-charcoal leading-tight">
+                            {{ Auth::user()->full_name ?? 'Thủ thư Mikan' }}
+                        </div>
+                        <div class="text-[11px] text-clay font-medium">
+                            {{ Auth::user()->email ?? 'Quản lý tiệm sách' }}
+                        </div>
                     </div>
+
+                    <form action="{{ route('admin.logout') }}" method="POST" class="ml-1">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream border border-warmborder text-xs font-title font-bold text-charcoal hover:bg-clay-light hover:text-clay hover:border-clay/40 transition-all duration-200"
+                                title="Đăng xuất">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Đăng xuất</span>
+                        </button>
+                    </form>
                 </div>
             </div>
         </header>

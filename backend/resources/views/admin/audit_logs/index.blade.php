@@ -1,87 +1,24 @@
 @extends('layouts.admin')
 
-@section('title', 'Nhật Ký Kiểm Toán & Khóa Tồn Kho')
-@section('page-title', 'Nhật Ký Kiểm Toán & Khóa Tồn Kho An Toàn')
-@section('page-subtitle', 'Giám sát tính toàn vẹn dữ liệu, các giao dịch tài chính và cơ chế khóa chống Deadlock trong MySQL')
+@section('title', 'Nhật Ký Hoạt Động & Giữ Chỗ Sách')
+@section('page-title', 'Nhật Ký Hoạt Động & Giữ Chỗ Sách')
+@section('page-subtitle', 'Theo dõi lịch sử giao dịch mua bán, trao đổi và trạng thái giữ chỗ sách tại tiệm')
 
 @section('content')
-<!-- Hộp Giới Thiệu Kỹ Thuật 2 Stored Procedures -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-    <!-- SP 1 -->
-    <div class="bg-warmwhite rounded-2xl border border-warmborder p-5 shadow-sm">
-        <div class="flex items-center justify-between pb-3 mb-3 border-b border-warmborder/60">
-            <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-xl bg-sage-light text-sage-dark flex items-center justify-center">
-                    <i data-lucide="shield-check" class="w-4 h-4"></i>
-                </span>
-                <h3 class="font-title font-bold text-xs text-charcoal">Stored Procedure 1: Đặt Mua An Toàn</h3>
-            </div>
-            <code class="font-mono text-[11px] text-clay bg-clay-light px-2 py-0.5 rounded">sp_create_order_safe</code>
-        </div>
-        <ul class="space-y-1.5 text-xs text-charcoallight mb-3">
-            <li class="flex items-start gap-1.5">
-                <i data-lucide="check" class="w-3.5 h-3.5 text-sage-dark shrink-0 mt-0.5"></i>
-                <span><strong class="text-charcoal">Idempotency Key:</strong> Chặn gửi lặp đơn hàng khi người dùng bấm mua nhiều lần do mạng chậm.</span>
-            </li>
-            <li class="flex items-start gap-1.5">
-                <i data-lucide="check" class="w-3.5 h-3.5 text-sage-dark shrink-0 mt-0.5"></i>
-                <span><strong class="text-charcoal">Pessimistic Lock (<code>FOR UPDATE</code>):</strong> Khóa dòng sách trong DB, ngăn chặn 2 người tranh mua cuốn cuối cùng.</span>
-            </li>
-            <li class="flex items-start gap-1.5">
-                <i data-lucide="check" class="w-3.5 h-3.5 text-sage-dark shrink-0 mt-0.5"></i>
-                <span><strong class="text-charcoal">Optimistic Lock (<code>version</code>):</strong> Tăng số phiên bản sách để bảo vệ tính nhất quán dữ liệu ngầm.</span>
-            </li>
-        </ul>
-        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sage-light text-sage-dark">
-            <i data-lucide="shield" class="w-3 h-3"></i> Tự động ROLLBACK khi có ngoại lệ
-        </span>
-    </div>
-
-    <!-- SP 2 -->
-    <div class="bg-warmwhite rounded-2xl border border-warmborder p-5 shadow-sm">
-        <div class="flex items-center justify-between pb-3 mb-3 border-b border-warmborder/60">
-            <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-xl bg-honey-light text-honey-dark flex items-center justify-center">
-                    <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                </span>
-                <h3 class="font-title font-bold text-xs text-charcoal">Stored Procedure 2: Chống Deadlock Trao Đổi</h3>
-            </div>
-            <code class="font-mono text-[11px] text-honey-dark bg-honey-light px-2 py-0.5 rounded">sp_accept_exchange_safe</code>
-        </div>
-        <ul class="space-y-1.5 text-xs text-charcoallight mb-3">
-            <li class="flex items-start gap-1.5">
-                <i data-lucide="check" class="w-3.5 h-3.5 text-honey-dark shrink-0 mt-0.5"></i>
-                <span><strong class="text-charcoal">Ordered Locking:</strong> Luôn khóa 2 cuốn sách theo thứ tự ID tăng dần (<code>LEAST(id_A, id_B)</code> & <code>GREATEST(id_A, id_B)</code>).</span>
-            </li>
-            <li class="flex items-start gap-1.5">
-                <i data-lucide="check" class="w-3.5 h-3.5 text-honey-dark shrink-0 mt-0.5"></i>
-                <span><strong class="text-charcoal">Triệt tiêu Deadlock:</strong> Loại bỏ hoàn toàn chu trình chờ chéo (Circular Wait) khi 2 bạn đọc đồng ý cùng mili-giây.</span>
-            </li>
-            <li class="flex items-start gap-1.5">
-                <i data-lucide="check" class="w-3.5 h-3.5 text-honey-dark shrink-0 mt-0.5"></i>
-                <span><strong class="text-charcoal">Tự động giải phóng:</strong> Hủy các yêu cầu PENDING tranh chấp cùng cuốn sách khi hết hàng khả dụng.</span>
-            </li>
-        </ul>
-        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-honey-light text-honey-dark">
-            <i data-lucide="shield" class="w-3 h-3"></i> Ordered Resource Allocation
-        </span>
-    </div>
-</div>
-
-<!-- Tabs Chuyển Đổi: Nhật Ký vs Khóa Tồn Kho -->
+<!-- Tabs Chuyển Đổi: Nhật Ký vs Sách Đang Giữ Chỗ -->
 <div class="bg-warmwhite rounded-2xl border border-warmborder shadow-sm overflow-hidden mb-6">
     <!-- Tab Navigation -->
     <div class="border-b border-warmborder bg-cream/30 px-6 pt-3 flex items-center gap-4">
         <button type="button" onclick="switchAuditTab('logs')" id="btnTabLogs" 
             class="pb-3 border-b-2 font-title font-bold text-xs transition-colors flex items-center gap-2 border-clay text-clay">
             <i data-lucide="file-text" class="w-4 h-4"></i>
-            <span>Nhật Ký Kiểm Toán (Audit Logs)</span>
+            <span>Nhật Ký Giao Dịch</span>
             <span class="px-2 py-0.2 rounded-full text-[10px] bg-clay-light text-clay font-mono">{{ $logs->total() }}</span>
         </button>
         <button type="button" onclick="switchAuditTab('locks')" id="btnTabLocks" 
             class="pb-3 border-b-2 font-title font-bold text-xs transition-colors flex items-center gap-2 border-transparent text-charcoallight hover:text-charcoal">
             <i data-lucide="lock" class="w-4 h-4"></i>
-            <span>Giám Sát Khóa Tồn Kho (Inventory Locks)</span>
+            <span>Sách Đang Giữ Chỗ</span>
             <span class="px-2 py-0.2 rounded-full text-[10px] bg-cream text-charcoallight font-mono">{{ $locks->total() }}</span>
         </button>
     </div>
