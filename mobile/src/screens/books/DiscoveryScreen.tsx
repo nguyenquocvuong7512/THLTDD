@@ -175,7 +175,7 @@ export const DiscoveryScreen: React.FC = () => {
           contentContainerStyle={styles.grid}
           columnWrapperStyle={styles.columnWrapper}
           renderItem={({ item }) => (
-            <View style={styles.gridItem}>
+            <View style={{ flex: 1 / numColumns }}>
               <BookCard
                 book={item}
                 onPress={() => navigation.navigate('BookDetail', { bookId: item.id })}
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     height: 44,
     maxWidth: 600,
   },
-  searchInput: { flex: 1, fontSize: 14, color: COLORS.indigo },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 14, color: COLORS.indigo },
   filterRow: { gap: SPACING.sm },
   filterChip: {
     paddingHorizontal: SPACING.md,
