@@ -33,6 +33,18 @@ class AuthController extends Controller
         $user = User::where('email', $credentials['email'])->first();
 
         if ($user && Hash::check($credentials['password'], $user->password_hash)) {
+            if (strtoupper((string) $user->role) !== 'ADMIN') {
+                return back()
+                    ->withErrors(['email' => 'Tài khoản này không có quyền truy cập trang quản trị.'])
+                    ->onlyInput('email');
+            }
+
+            if (strtoupper((string) $user->status) !== 'ACTIVE') {
+                return back()
+                    ->withErrors(['email' => 'Tài khoản quản trị đang bị khóa hoặc tạm ngưng.'])
+                    ->onlyInput('email');
+            }
+
             Auth::login($user);
             $request->session()->regenerate();
 

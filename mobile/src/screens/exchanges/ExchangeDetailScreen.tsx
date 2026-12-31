@@ -59,7 +59,7 @@ export const ExchangeDetailScreen: React.FC = () => {
     loadExchange();
   }, [loadExchange]);
 
-  const handleAction = async (action: 'accept' | 'reject' | 'cancel') => {
+  const handleAction = async (action: 'accept' | 'reject' | 'cancel' | 'complete') => {
     if (!exchange) return;
     setActing(true);
     try {
@@ -68,6 +68,8 @@ export const ExchangeDetailScreen: React.FC = () => {
           ? await exchangeService.acceptExchange(exchange.id)
           : action === 'reject'
           ? await exchangeService.rejectExchange(exchange.id)
+          : action === 'complete'
+          ? await exchangeService.completeExchange(exchange.id)
           : await exchangeService.cancelExchange(exchange.id);
       if (res.success) {
         setExchange(res.data);
@@ -171,6 +173,20 @@ export const ExchangeDetailScreen: React.FC = () => {
             <ActivityIndicator color={COLORS.errorText} />
           ) : (
             <Text style={styles.rejectText}>Hủy yêu cầu trao đổi</Text>
+          )}
+        </TouchableOpacity>
+      ) : null}
+
+      {exchange.status === 'ACCEPTED' && (isRequester || isReceiver) ? (
+        <TouchableOpacity
+          style={[styles.btn, styles.acceptBtn]}
+          onPress={() => handleAction('complete')}
+          disabled={acting}
+        >
+          {acting ? (
+            <ActivityIndicator color={COLORS.white} />
+          ) : (
+            <Text style={styles.acceptText}>Hoàn thành trao đổi</Text>
           )}
         </TouchableOpacity>
       ) : null}

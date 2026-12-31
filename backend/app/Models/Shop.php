@@ -18,6 +18,7 @@ class Shop extends Model
         'shop_name',
         'description',
         'pickup_address',
+        'image_url',
         'approval_status',
         'approved_by',
         'rating_avg',

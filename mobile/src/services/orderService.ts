@@ -5,6 +5,7 @@ export interface CreateOrderPayload {
   book_id: number;
   quantity: number;
   payment_method?: 'COD' | 'BANK_TRANSFER' | 'WALLET';
+  voucher_code?: string | null;
   note?: string | null;
 }
 
@@ -26,8 +27,24 @@ export const orderService = {
     return res.data;
   },
 
+  async validateVoucher(
+    voucher_code: string,
+    subtotal_amount: number
+  ): Promise<ApiResponse<{ voucher: { code: string; discount_type: string; discount_value: string; min_order_amount: string }; discount_amount: number }>> {
+    const res = await api.post('/vouchers/validate', { voucher_code, subtotal_amount });
+    return res.data;
+  },
+
   async cancelOrder(id: number): Promise<ApiResponse<Order>> {
     const res = await api.post<ApiResponse<Order>>(`/orders/${id}/cancel`);
+    return res.data;
+  },
+
+  async updateOrderStatus(
+    id: number,
+    order_status: 'CONFIRMED' | 'SHIPPING' | 'COMPLETED'
+  ): Promise<ApiResponse<Order>> {
+    const res = await api.post<ApiResponse<Order>>(`/orders/${id}/status`, { order_status });
     return res.data;
   },
 };

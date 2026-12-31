@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\TransactionAuditLog;
+use App\Models\Warehouse;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
@@ -54,13 +55,33 @@ class OrderController extends Controller
             'note' => 'nullable|string|max:500',
         ]);
 
-        $oldVal = "order_status={$order->order_status}, payment_status={$order->payment_status}";
+        $oldStatus = $order->order_status;
+        $oldVal = "order_status={$oldStatus}, payment_status={$order->payment_status}";
 
         $order->update([
             'order_status' => $validated['order_status'],
             'payment_status' => $validated['payment_status'],
             'note' => $validated['note'] ?? $order->note,
         ]);
+
+        if (
+            in_array($validated['order_status'], ['CONFIRMED', 'COMPLETED']) &&
+            !in_array($oldStatus, ['CONFIRMED', 'SHIPPING', 'COMPLETED'])
+        ) {
+            $order->loadMissing('items');
+            foreach ($order->items as $item) {
+                $warehouse = Warehouse::where('book_id', $item->book_id)->first();
+                if ($warehouse) {
+                    $qty = (int) $item->quantity;
+                    $newAvailable = max(0, $warehouse->available_quantity - $qty);
+                    $warehouse->update([
+                        'available_quantity' => $newAvailable,
+                        'sold_quantity' => $warehouse->sold_quantity + $qty,
+                        'status' => $newAvailable === 0 ? 'OUT_OF_STOCK' : $warehouse->status,
+                    ]);
+                }
+            }
+        }
 
         TransactionAuditLog::create([
             'actor_id' => 1,

@@ -40,4 +40,9 @@ export const exchangeService = {
     const res = await api.post<ApiResponse<Exchange>>(`/exchanges/${id}/cancel`);
     return res.data;
   },
+
+  async completeExchange(id: number): Promise<ApiResponse<Exchange>> {
+    const res = await api.post<ApiResponse<Exchange>>(`/exchanges/${id}/complete`);
+    return res.data;
+  },
 };

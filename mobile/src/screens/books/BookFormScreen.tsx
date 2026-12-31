@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,6 +20,7 @@ import { resolveImageUrl } from '../../constants/config';
 import { COLORS, RADIUS, SHADOWS, SPACING } from '../../constants/theme';
 import { RootStackParamList } from '../../navigation/types';
 import { extractErrorMessage } from '../../services/api';
+import { useToast } from '../../contexts/ToastContext';
 import { bookService } from '../../services/bookService';
 import { categoryService } from '../../services/categoryService';
 import { BookImage, Category } from '../../types/api';
@@ -34,7 +36,7 @@ const CONDITIONS = [
 ];
 
 const LISTING_TYPES = [
-  { value: 'SALE', label: 'Chỉ bán' },
+  { value: 'SELL', label: 'Chỉ bán' },
   { value: 'EXCHANGE', label: 'Chỉ trao đổi' },
   { value: 'BOTH', label: 'Bán & Trao đổi' },
 ];
@@ -42,10 +44,12 @@ const LISTING_TYPES = [
 export const BookFormScreen: React.FC = () => {
   const route = useRoute<RouteProps>();
   const navigation = useNavigation<NavProp>();
+  const { showToast, showConfirm } = useToast();
   const bookId = route.params?.bookId;
   const isEdit = Boolean(bookId);
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [loadingInit, setLoadingInit] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +59,7 @@ export const BookFormScreen: React.FC = () => {
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [bookCondition, setBookCondition] = useState('GOOD');
   const [conditionPercent, setConditionPercent] = useState('90');
-  const [listingType, setListingType] = useState('SALE');
+  const [listingType, setListingType] = useState('SELL');
   const [price, setPrice] = useState('');
   const [stockQuantity, setStockQuantity] = useState('1');
   const [isbn, setIsbn] = useState('');
@@ -64,6 +68,7 @@ export const BookFormScreen: React.FC = () => {
   const [description, setDescription] = useState('');
 
   const [existingImages, setExistingImages] = useState<BookImage[]>([]);
+  const [deletedImageIds, setDeletedImageIds] = useState<number[]>([]);
   const [pickedImages, setPickedImages] = useState<Array<{ uri: string; name?: string; type?: string }>>([]);
 
   useEffect(() => {
@@ -138,33 +143,45 @@ export const BookFormScreen: React.FC = () => {
   const handleSubmit = async () => {
     setError(null);
     if (!title.trim()) {
-      setError('Vui lòng nhập tên sách.');
+      const msg = 'Vui lòng nhập tên sách.';
+      setError(msg);
+      showToast(msg, 'error');
       return;
     }
     if (!author.trim()) {
-      setError('Vui lòng nhập tên tác giả.');
+      const msg = 'Vui lòng nhập tên tác giả.';
+      setError(msg);
+      showToast(msg, 'error');
       return;
     }
     if (!categoryId) {
-      setError('Vui lòng chọn thể loại sách.');
+      const msg = 'Vui lòng chọn thể loại sách.';
+      setError(msg);
+      showToast(msg, 'error');
       return;
     }
 
     const numericPrice = Number(price || 0);
-    if ((listingType === 'SALE' || listingType === 'BOTH') && (Number.isNaN(numericPrice) || numericPrice <= 0)) {
-      setError('Vui lòng nhập giá bán hợp lệ lớn hơn 0.');
+    if ((listingType === 'SELL' || listingType === 'BOTH') && (Number.isNaN(numericPrice) || numericPrice <= 0)) {
+      const msg = 'Vui lòng nhập giá bán hợp lệ lớn hơn 0.';
+      setError(msg);
+      showToast(msg, 'error');
       return;
     }
 
     const numericPercent = Number(conditionPercent || 90);
     if (Number.isNaN(numericPercent) || numericPercent < 10 || numericPercent > 100) {
-      setError('Độ mới (%) phải từ 10 đến 100.');
+      const msg = 'Độ mới (%) phải từ 10 đến 100.';
+      setError(msg);
+      showToast(msg, 'error');
       return;
     }
 
     const numericStock = Number(stockQuantity || 1);
     if (Number.isNaN(numericStock) || numericStock < 1) {
-      setError('Số lượng phải ít nhất là 1.');
+      const msg = 'Số lượng phải ít nhất là 1.';
+      setError(msg);
+      showToast(msg, 'error');
       return;
     }
 
@@ -188,6 +205,9 @@ export const BookFormScreen: React.FC = () => {
       let savedId = bookId;
       if (isEdit && bookId) {
         await bookService.updateBook(bookId, payload);
+        for (const imgId of deletedImageIds) {
+          await bookService.deleteBookImage(bookId, imgId);
+        }
       } else {
         const res = await bookService.createBook(payload);
         savedId = res.data?.id;
@@ -197,13 +217,13 @@ export const BookFormScreen: React.FC = () => {
         await bookService.uploadBookImages(savedId, pickedImages);
       }
 
-      Alert.alert(
-        'Thành công',
-        isEdit ? 'Đã cập nhật thông tin sách.' : 'Đã đăng sách mới thành công.',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
-      );
+      const successMsg = isEdit ? 'Đã cập nhật thông tin sách thành công.' : 'Đã đăng sách mới thành công.';
+      showToast(successMsg, 'success');
+      navigation.goBack();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Không thể lưu thông tin sách.'));
+      const msg = extractErrorMessage(err, 'Không thể lưu thông tin sách.');
+      setError(msg);
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -215,8 +235,6 @@ export const BookFormScreen: React.FC = () => {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
       <View style={styles.card}>
         <Text style={styles.label}>Tên sách *</Text>
         <TextInput
@@ -237,22 +255,46 @@ export const BookFormScreen: React.FC = () => {
         />
 
         <Text style={styles.label}>Thể loại *</Text>
-        <View style={styles.chipWrap}>
-          {categories.map((cat) => {
-            const active = categoryId === cat.id;
-            return (
-              <TouchableOpacity
-                key={cat.id}
-                style={[styles.chip, active && styles.chipActive]}
-                onPress={() => setCategoryId(cat.id)}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {cat.name}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        <TouchableOpacity
+          style={styles.dropdownTrigger}
+          activeOpacity={0.75}
+          onPress={() => setCategoryDropdownOpen((prev) => !prev)}
+        >
+          <Text style={styles.dropdownTriggerText}>
+            {categories.find((c) => c.id === categoryId)?.name || 'Chọn thể loại sách'}
+          </Text>
+          <Ionicons
+            name={categoryDropdownOpen ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={COLORS.indigoMuted}
+          />
+        </TouchableOpacity>
+        {categoryDropdownOpen ? (
+          <View style={styles.dropdownList}>
+            <ScrollView nestedScrollEnabled style={styles.dropdownScroll}>
+              {categories.map((cat) => {
+                const active = categoryId === cat.id;
+                return (
+                  <TouchableOpacity
+                    key={cat.id}
+                    style={[styles.dropdownItem, active && styles.dropdownItemActive]}
+                    onPress={() => {
+                      setCategoryId(cat.id);
+                      setCategoryDropdownOpen(false);
+                    }}
+                  >
+                    <Text style={[styles.dropdownItemText, active && styles.dropdownItemTextActive]}>
+                      {cat.name}
+                    </Text>
+                    {active ? (
+                      <Ionicons name="checkmark" size={16} color={COLORS.primaryHover} />
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <Text style={styles.label}>Hình thức *</Text>
         <View style={styles.chipWrap}>
@@ -317,7 +359,7 @@ export const BookFormScreen: React.FC = () => {
             />
           </View>
           <View style={styles.halfCol}>
-            <Text style={styles.label}>Số lượng</Text>
+            <Text style={styles.label}>Số lượng tồn kho *</Text>
             <TextInput
               style={styles.input}
               value={stockQuantity}
@@ -384,12 +426,32 @@ export const BookFormScreen: React.FC = () => {
             const url = resolveImageUrl(img.image_url);
             if (!url) return null;
             return (
-              <Image
-                key={`old-${img.id}`}
-                source={{ uri: url }}
-                style={styles.thumb}
-                contentFit="cover"
-              />
+              <View key={`old-${img.id}`} style={styles.thumbWrap}>
+                <Image
+                  source={{ uri: url }}
+                  style={styles.thumb}
+                  contentFit="cover"
+                />
+                {bookId ? (
+                  <TouchableOpacity
+                    style={styles.removeThumb}
+                    onPress={() => {
+                      showConfirm({
+                        title: 'Xóa ảnh',
+                        message: 'Bạn có chắc chắn muốn xóa ảnh này không?',
+                        confirmText: 'Xóa',
+                        destructive: true,
+                        onConfirm: () => {
+                          setExistingImages((prev) => prev.filter((item) => item.id !== img.id));
+                          setDeletedImageIds((prev) => [...prev, img.id]);
+                        },
+                      });
+                    }}
+                  >
+                    <Ionicons name="close-circle" size={20} color={COLORS.errorText} />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             );
           })}
           {pickedImages.map((img, idx) => (
@@ -480,6 +542,52 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: 12, fontWeight: '700', color: COLORS.indigoMuted },
   chipTextActive: { color: COLORS.white },
+  dropdownTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surfaceWarm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 12,
+  },
+  dropdownTriggerText: {
+    fontSize: 14,
+    color: COLORS.indigo,
+    fontWeight: '600',
+  },
+  dropdownList: {
+    marginTop: SPACING.xs,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    maxHeight: 210,
+    ...SHADOWS.sm,
+  },
+  dropdownScroll: { maxHeight: 210 },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+  },
+  dropdownItemActive: {
+    backgroundColor: COLORS.primaryLight,
+  },
+  dropdownItemText: {
+    fontSize: 14,
+    color: COLORS.indigo,
+  },
+  dropdownItemTextActive: {
+    color: COLORS.primaryHover,
+    fontWeight: '700',
+  },
   pickBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -512,6 +620,8 @@ const styles = StyleSheet.create({
     right: -6,
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.full,
+    zIndex: 10,
+    elevation: 3,
   },
   submitBtn: {
     backgroundColor: COLORS.primaryHover,

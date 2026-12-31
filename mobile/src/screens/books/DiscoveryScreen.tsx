@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -30,6 +31,19 @@ export const DiscoveryScreen: React.FC = () => {
 
   const [query, setQuery] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [listingType, setListingType] = useState<string | null>(null);
+  const [bookCondition, setBookCondition] = useState<string | null>(null);
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'price_asc' | 'price_desc' | 'title_asc'>('newest');
+  const [filterVisible, setFilterVisible] = useState(false);
+
+  const [draftListingType, setDraftListingType] = useState<string | null>(null);
+  const [draftCondition, setDraftCondition] = useState<string | null>(null);
+  const [draftMinPrice, setDraftMinPrice] = useState('');
+  const [draftMaxPrice, setDraftMaxPrice] = useState('');
+  const [draftSort, setDraftSort] = useState<'newest' | 'price_asc' | 'price_desc' | 'title_asc'>('newest');
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,6 +62,11 @@ export const DiscoveryScreen: React.FC = () => {
       const res = await bookService.getBooks({
         q: query.trim() || undefined,
         category_id: selectedCategoryId || undefined,
+        listing_type: listingType || undefined,
+        book_condition: bookCondition || undefined,
+        min_price: minPrice ? Number(minPrice) : undefined,
+        max_price: maxPrice ? Number(maxPrice) : undefined,
+        sort: sortBy,
         per_page: 24,
       });
       if (res.success) {
@@ -58,7 +77,7 @@ export const DiscoveryScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [query, selectedCategoryId]);
+  }, [query, selectedCategoryId, listingType, bookCondition, minPrice, maxPrice, sortBy]);
 
   useEffect(() => {
     fetchBooks();
@@ -67,22 +86,54 @@ export const DiscoveryScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={18} color={COLORS.indigoMuted} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Tìm tên sách, tác giả, ISBN..."
-            placeholderTextColor={COLORS.indigoLight}
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={fetchBooks}
-            returnKeyType="search"
-          />
-          {query ? (
-            <TouchableOpacity onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={18} color={COLORS.indigoLight} />
-            </TouchableOpacity>
-          ) : null}
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <View style={[styles.searchBox, { flex: 1 }]}>
+            <Ionicons name="search-outline" size={18} color={COLORS.indigoMuted} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Tìm tên sách, tác giả, ISBN..."
+              placeholderTextColor={COLORS.indigoLight}
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={fetchBooks}
+              returnKeyType="search"
+            />
+            {query ? (
+              <TouchableOpacity onPress={() => setQuery('')}>
+                <Ionicons name="close-circle" size={18} color={COLORS.indigoLight} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <TouchableOpacity
+            style={{
+              height: 44,
+              paddingHorizontal: 12,
+              borderRadius: RADIUS.lg,
+              borderWidth: 1,
+              borderColor:
+                listingType || bookCondition || minPrice || maxPrice || sortBy !== 'newest'
+                  ? COLORS.primaryHover
+                  : COLORS.border,
+              backgroundColor:
+                listingType || bookCondition || minPrice || maxPrice || sortBy !== 'newest'
+                  ? COLORS.primarySoft
+                  : COLORS.background,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+            }}
+            onPress={() => {
+              setDraftListingType(listingType);
+              setDraftCondition(bookCondition);
+              setDraftMinPrice(minPrice);
+              setDraftMaxPrice(maxPrice);
+              setDraftSort(sortBy);
+              setFilterVisible(true);
+            }}
+          >
+            <Ionicons name="options-outline" size={18} color={COLORS.primaryHover} />
+            <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.primaryHover }}>Lọc</Text>
+          </TouchableOpacity>
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
@@ -133,6 +184,159 @@ export const DiscoveryScreen: React.FC = () => {
           )}
         />
       )}
+
+      <Modal visible={filterVisible} animationType="slide" transparent>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}>
+          <View
+            style={{
+              backgroundColor: COLORS.surface,
+              borderTopLeftRadius: RADIUS.xxl,
+              borderTopRightRadius: RADIUS.xxl,
+              padding: SPACING.lg,
+              maxHeight: '85%',
+            }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.md }}>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: COLORS.indigo }}>Bộ lọc & Sắp xếp</Text>
+              <TouchableOpacity onPress={() => setFilterVisible(false)}>
+                <Ionicons name="close" size={22} color={COLORS.indigoMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.indigo, marginBottom: 8 }}>Sắp xếp theo</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: SPACING.md }}>
+                {[
+                  { value: 'newest', label: 'Mới nhất' },
+                  { value: 'price_asc', label: 'Giá tăng dần' },
+                  { value: 'price_desc', label: 'Giá giảm dần' },
+                  { value: 'title_asc', label: 'Tên A-Z' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.value}
+                    style={[styles.filterChip, draftSort === opt.value && styles.filterChipActive]}
+                    onPress={() => setDraftSort(opt.value as typeof draftSort)}
+                  >
+                    <Text style={[styles.filterText, draftSort === opt.value && styles.filterTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.indigo, marginBottom: 8 }}>Hình thức</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: SPACING.md }}>
+                {[
+                  { value: null, label: 'Tất cả' },
+                  { value: 'SALE', label: 'Chỉ bán' },
+                  { value: 'EXCHANGE', label: 'Chỉ trao đổi' },
+                  { value: 'BOTH', label: 'Bán & Trao đổi' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={String(opt.value)}
+                    style={[styles.filterChip, draftListingType === opt.value && styles.filterChipActive]}
+                    onPress={() => setDraftListingType(opt.value)}
+                  >
+                    <Text style={[styles.filterText, draftListingType === opt.value && styles.filterTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.indigo, marginBottom: 8 }}>Tình trạng sách</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: SPACING.md }}>
+                {[
+                  { value: null, label: 'Tất cả' },
+                  { value: 'NEW', label: 'Mới 100%' },
+                  { value: 'LIKE_NEW', label: 'Như mới' },
+                  { value: 'GOOD', label: 'Tốt' },
+                  { value: 'FAIR', label: 'Khá' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={String(opt.value)}
+                    style={[styles.filterChip, draftCondition === opt.value && styles.filterChipActive]}
+                    onPress={() => setDraftCondition(opt.value)}
+                  >
+                    <Text style={[styles.filterText, draftCondition === opt.value && styles.filterTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.indigo, marginBottom: 8 }}>Khoảng giá (VNĐ)</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: SPACING.lg }}>
+                <TextInput
+                  style={[styles.searchBox, { flex: 1, height: 42 }]}
+                  placeholder="Giá từ"
+                  placeholderTextColor={COLORS.indigoLight}
+                  keyboardType="numeric"
+                  value={draftMinPrice}
+                  onChangeText={setDraftMinPrice}
+                />
+                <TextInput
+                  style={[styles.searchBox, { flex: 1, height: 42 }]}
+                  placeholder="Giá đến"
+                  placeholderTextColor={COLORS.indigoLight}
+                  keyboardType="numeric"
+                  value={draftMaxPrice}
+                  onChangeText={setDraftMaxPrice}
+                />
+              </View>
+            </ScrollView>
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: SPACING.sm }}>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  height: 46,
+                  borderRadius: RADIUS.lg,
+                  borderWidth: 1,
+                  borderColor: COLORS.border,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+                onPress={() => {
+                  setDraftListingType(null);
+                  setDraftCondition(null);
+                  setDraftMinPrice('');
+                  setDraftMaxPrice('');
+                  setDraftSort('newest');
+                  setListingType(null);
+                  setBookCondition(null);
+                  setMinPrice('');
+                  setMaxPrice('');
+                  setSortBy('newest');
+                  setFilterVisible(false);
+                }}
+              >
+                <Text style={{ fontWeight: '700', color: COLORS.indigoMuted }}>Xóa bộ lọc</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  height: 46,
+                  borderRadius: RADIUS.lg,
+                  backgroundColor: COLORS.primaryHover,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+                onPress={() => {
+                  setListingType(draftListingType);
+                  setBookCondition(draftCondition);
+                  setMinPrice(draftMinPrice);
+                  setMaxPrice(draftMaxPrice);
+                  setSortBy(draftSort);
+                  setFilterVisible(false);
+                }}
+              >
+                <Text style={{ fontWeight: '700', color: COLORS.white }}>Áp dụng</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };

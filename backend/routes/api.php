@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookController;
+use App\Http\Controllers\Api\BookReviewController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ExchangeController;
 use App\Http\Controllers\Api\OrderController;
@@ -18,6 +19,7 @@ Route::prefix('auth')->group(function () {
 // Public Catalog Routes
 Route::get('/books', [BookController::class, 'index']);
 Route::get('/books/{id}', [BookController::class, 'show'])->whereNumber('id');
+Route::get('/books/{id}/reviews', [BookReviewController::class, 'index'])->whereNumber('id');
 
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{id}', [CategoryController::class, 'show'])->whereNumber('id');
@@ -43,6 +45,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/books/{id}', [BookController::class, 'update'])->whereNumber('id');
     Route::delete('/books/{id}', [BookController::class, 'destroy'])->whereNumber('id');
     Route::post('/books/{id}/images', [BookController::class, 'uploadImages'])->whereNumber('id');
+    Route::delete('/books/{id}/images/{imageId}', [BookController::class, 'destroyImage'])->whereNumber(['id', 'imageId']);
+    Route::post('/books/{id}/reviews', [BookReviewController::class, 'store'])->whereNumber('id');
 
     // Wishlist
     Route::get('/wishlists', [WishlistController::class, 'index']);
@@ -55,6 +59,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id');
     Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel'])->whereNumber('id');
+    Route::post('/orders/{id}/status', [OrderController::class, 'updateStatus'])->whereNumber('id');
+    Route::post('/vouchers/validate', [OrderController::class, 'validateVoucher']);
 
     // Exchanges
     Route::get('/exchanges', [ExchangeController::class, 'index']);
@@ -63,4 +69,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/exchanges/{id}/accept', [ExchangeController::class, 'accept'])->whereNumber('id');
     Route::post('/exchanges/{id}/reject', [ExchangeController::class, 'reject'])->whereNumber('id');
     Route::post('/exchanges/{id}/cancel', [ExchangeController::class, 'cancel'])->whereNumber('id');
+    Route::post('/exchanges/{id}/complete', [ExchangeController::class, 'complete'])->whereNumber('id');
+
+    // User Shop Registration
+    Route::get('/my-shop', [ShopController::class, 'myShop']);
+    Route::post('/shops', [ShopController::class, 'store']);
 });

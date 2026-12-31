@@ -19,6 +19,12 @@ export interface UpdateProfileParams {
   phone?: string | null;
 }
 
+export interface ChangePasswordParams {
+  current_password: string;
+  new_password: string;
+  new_password_confirmation: string;
+}
+
 export const authService = {
   async login(params: LoginParams): Promise<ApiResponse<AuthPayload>> {
     const res = await api.post<ApiResponse<AuthPayload>>('/auth/login', params);
@@ -42,6 +48,11 @@ export const authService = {
 
   async updateProfile(params: UpdateProfileParams): Promise<ApiResponse<User>> {
     const res = await api.put<ApiResponse<User>>('/auth/profile', params);
+    return res.data;
+  },
+
+  async changePassword(params: ChangePasswordParams): Promise<ApiResponse<null>> {
+    const res = await api.put<ApiResponse<null>>('/auth/change-password', params);
     return res.data;
   },
 };

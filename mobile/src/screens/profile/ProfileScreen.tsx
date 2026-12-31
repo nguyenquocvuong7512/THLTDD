@@ -1,10 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -13,38 +11,11 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../../contexts/AuthContext';
 import { RootStackParamList } from '../../navigation/types';
-import { extractErrorMessage } from '../../services/api';
 import { COLORS, RADIUS, SHADOWS, SPACING } from '../../constants/theme';
 
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { user, updateProfile, logout } = useAuth();
-  const [fullName, setFullName] = useState(user?.full_name || '');
-  const [phone, setPhone] = useState(user?.phone || '');
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSave = async () => {
-    setMessage(null);
-    setError(null);
-    if (!fullName.trim()) {
-      setError('Họ tên không được để trống.');
-      return;
-    }
-    setSaving(true);
-    try {
-      await updateProfile({
-        full_name: fullName.trim(),
-        phone: phone.trim() || null,
-      });
-      setMessage('Đã cập nhật thông tin cá nhân.');
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Không thể cập nhật thông tin.'));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { user, logout } = useAuth();
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -63,6 +34,15 @@ export const ProfileScreen: React.FC = () => {
       </View>
 
       <View style={styles.menuCard}>
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => navigation.navigate('EditProfile')}
+        >
+          <Ionicons name="person-outline" size={20} color={COLORS.primaryHover} />
+          <Text style={styles.menuText}>Thông tin cá nhân</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.indigoLight} />
+        </TouchableOpacity>
+        <View style={styles.menuDivider} />
         <TouchableOpacity
           style={styles.menuItem}
           onPress={() => navigation.navigate('MyBooks')}
@@ -89,44 +69,14 @@ export const ProfileScreen: React.FC = () => {
           <Text style={styles.menuText}>Trao đổi sách</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.indigoLight} />
         </TouchableOpacity>
-      </View>
-
-      <View style={styles.formCard}>
-        <Text style={styles.sectionTitle}>Thông tin cá nhân</Text>
-
-        {message ? <Text style={styles.successText}>{message}</Text> : null}
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-        <Text style={styles.label}>Họ và tên</Text>
-        <TextInput
-          style={styles.input}
-          value={fullName}
-          onChangeText={setFullName}
-          placeholder="Nhập họ tên"
-          placeholderTextColor={COLORS.indigoLight}
-        />
-
-        <Text style={styles.label}>Số điện thoại</Text>
-        <TextInput
-          style={styles.input}
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="Nhập số điện thoại"
-          placeholderTextColor={COLORS.indigoLight}
-          keyboardType="phone-pad"
-        />
-
+        <View style={styles.menuDivider} />
         <TouchableOpacity
-          style={styles.saveBtn}
-          onPress={handleSave}
-          disabled={saving}
-          activeOpacity={0.85}
+          style={styles.menuItem}
+          onPress={() => navigation.navigate('Shops')}
         >
-          {saving ? (
-            <ActivityIndicator color={COLORS.white} />
-          ) : (
-            <Text style={styles.saveBtnText}>Lưu thay đổi</Text>
-          )}
+          <Ionicons name="storefront-outline" size={20} color={COLORS.primaryHover} />
+          <Text style={styles.menuText}>Cửa hàng sách</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.indigoLight} />
         </TouchableOpacity>
       </View>
 
@@ -140,27 +90,23 @@ export const ProfileScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  content: { padding: SPACING.lg, maxWidth: 640, width: '100%', alignSelf: 'center', paddingBottom: SPACING.xxxl },
+  content: { padding: SPACING.lg, paddingBottom: 40 },
   profileCard: {
-    alignItems: 'center',
     backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.xxl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.xxl,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.xl,
+    alignItems: 'center',
     marginBottom: SPACING.lg,
-    ...SHADOWS.card,
+    ...SHADOWS.sm,
   },
   avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     backgroundColor: COLORS.primaryLight,
-    borderWidth: 2,
-    borderColor: COLORS.primarySoft,
-    alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.md,
+    alignItems: 'center',
+    marginBottom: SPACING.sm,
   },
   avatarText: { fontSize: 28, fontWeight: '800', color: COLORS.primaryHover },
   name: { fontSize: 20, fontWeight: '800', color: COLORS.indigo },
@@ -168,74 +114,46 @@ const styles = StyleSheet.create({
   scoreBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: SPACING.md,
+    gap: 5,
     backgroundColor: COLORS.successBg,
-    borderWidth: 1,
-    borderColor: COLORS.successBorder,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: RADIUS.full,
+    marginTop: SPACING.sm,
   },
   scoreText: { fontSize: 12, fontWeight: '700', color: COLORS.successText },
-  formCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.xl,
-    marginBottom: SPACING.lg,
-    ...SHADOWS.soft,
-  },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: COLORS.indigo, marginBottom: SPACING.md },
-  label: { fontSize: 13, fontWeight: '700', color: COLORS.indigo, marginBottom: 6, marginTop: SPACING.sm },
-  input: {
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    height: 46,
-    fontSize: 14,
-    color: COLORS.indigo,
-  },
-  successText: { fontSize: 13, color: COLORS.successText, marginBottom: SPACING.sm, fontWeight: '600' },
-  errorText: { fontSize: 13, color: COLORS.errorText, marginBottom: SPACING.sm, fontWeight: '600' },
-  saveBtn: {
-    backgroundColor: COLORS.primary,
-    height: 46,
-    borderRadius: RADIUS.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: SPACING.lg,
-  },
-  saveBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
-  logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 48,
-    borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.errorBg,
-    borderWidth: 1,
-    borderColor: COLORS.errorBorder,
-  },
-  logoutText: { fontSize: 14, fontWeight: '700', color: COLORS.errorText },
   menuCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
     marginBottom: SPACING.lg,
-    ...SHADOWS.soft,
+    ...SHADOWS.sm,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 15,
     gap: SPACING.md,
   },
-  menuText: { flex: 1, fontSize: 14, fontWeight: '700', color: COLORS.indigo },
-  menuDivider: { height: 1, backgroundColor: COLORS.border },
+  menuText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.indigo,
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+    marginHorizontal: SPACING.lg,
+  },
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.errorBg,
+    borderRadius: RADIUS.md,
+    paddingVertical: 14,
+  },
+  logoutText: { color: COLORS.errorText, fontSize: 15, fontWeight: '700' },
 });

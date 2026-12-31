@@ -19,6 +19,7 @@ export const COLORS = {
 
   // Viền
   border: '#F3E5DC',
+  borderLight: '#F8EFE9',
   borderStrong: '#EADDD7',
 
   // Trạng thái
@@ -84,6 +85,30 @@ export const SHADOWS = {
       shadowOpacity: 0.05,
       shadowRadius: 6,
       elevation: 2,
+    },
+  }),
+  sm: Platform.select({
+    web: {
+      boxShadow: '0 2px 10px -2px rgba(48, 60, 91, 0.05)',
+    },
+    default: {
+      shadowColor: '#303C5B',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 6,
+      elevation: 2,
+    },
+  }),
+  md: Platform.select({
+    web: {
+      boxShadow: '0 6px 20px -4px rgba(48, 60, 91, 0.08)',
+    },
+    default: {
+      shadowColor: '#303C5B',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.08,
+      shadowRadius: 12,
+      elevation: 4,
     },
   }),
 };

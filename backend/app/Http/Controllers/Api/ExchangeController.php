@@ -90,6 +90,22 @@ class ExchangeController extends Controller
         $offeredBook = Book::find($validated['offered_book_id']);
         $requestedBook = Book::find($validated['requested_book_id']);
 
+        if ($offeredBook->approval_status !== 'APPROVED' || $requestedBook->approval_status !== 'APPROVED') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Chỉ có thể trao đổi các sách đã được duyệt',
+                'data' => null,
+            ], 422);
+        }
+
+        if (!in_array($offeredBook->listing_type, ['EXCHANGE', 'BOTH'], true) || !in_array($requestedBook->listing_type, ['EXCHANGE', 'BOTH'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sách được chọn không hỗ trợ hình thức trao đổi',
+                'data' => null,
+            ], 422);
+        }
+
         if ((int) $offeredBook->owner_id !== (int) $requester->id) {
             return response()->json([
                 'success' => false,
@@ -167,6 +183,48 @@ class ExchangeController extends Controller
     public function cancel(Request $request, string $id): JsonResponse
     {
         return $this->updateExchangeStatus($request, $id, 'CANCELLED', 'requester');
+    }
+
+    public function complete(Request $request, string $id): JsonResponse
+    {
+        $exchange = ExchangeRequest::find($id);
+        if (!$exchange) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy yêu cầu trao đổi', 'data' => null], 404);
+        }
+
+        $userId = (int) $request->user()->id;
+        if ($userId !== (int) $exchange->requester_id && $userId !== (int) $exchange->receiver_id) {
+            return response()->json(['success' => false, 'message' => 'Bạn không có quyền hoàn thành yêu cầu trao đổi này', 'data' => null], 403);
+        }
+
+        if ($exchange->status !== 'ACCEPTED') {
+            return response()->json(['success' => false, 'message' => 'Chỉ có thể hoàn thành yêu cầu trao đổi đã được chấp nhận', 'data' => null], 422);
+        }
+
+        DB::transaction(function () use ($exchange, $userId) {
+            $oldStatus = $exchange->status;
+            $exchange->update([
+                'status' => 'COMPLETED',
+                'requester_confirmed' => true,
+                'receiver_confirmed' => true,
+            ]);
+
+            TransactionAuditLog::create([
+                'actor_id' => $userId,
+                'action_type' => 'EXCHANGE_COMPLETED',
+                'entity_type' => 'EXCHANGE',
+                'entity_id' => $exchange->id,
+                'old_value' => json_encode(['status' => $oldStatus]),
+                'new_value' => json_encode(['status' => 'COMPLETED']),
+                'created_at' => now(),
+            ]);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã hoàn thành trao đổi sách',
+            'data' => $exchange->fresh(),
+        ]);
     }
 
     private function updateExchangeStatus(Request $request, string $id, string $newStatus, string $actorRole): JsonResponse

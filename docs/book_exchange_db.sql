@@ -649,6 +649,7 @@ CREATE TABLE `shops` (
   `shop_name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `description` text COLLATE utf8mb4_unicode_ci,
   `pickup_address` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `approval_status` enum('PENDING','APPROVED','REJECTED','SUSPENDED') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING',
   `approved_by` bigint UNSIGNED DEFAULT NULL,
   `rating_avg` decimal(3,2) NOT NULL DEFAULT '0.00',
@@ -754,16 +755,16 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `full_name`, `email`, `password_hash`, `phone`, `avatar_url`, `role`, `status`, `trust_score`, `created_at`, `updated_at`) VALUES
-(1, 'Quản trị hệ thống', 'admin@bookswap.vn', '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0901000001', 'https://api.dicebear.com/7.x/avataaars/svg?seed=admin', 'ADMIN', 'ACTIVE', 5.00, '2026-08-01 08:00:00', '2026-12-03 13:23:11'),
-(2, 'Nhà Sách Cũ Sài Gòn', 'seller1@bookswap.vn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0902000002', 'https://api.dicebear.com/7.x/avataaars/svg?seed=seller1', 'SELLER', 'ACTIVE', 4.92, '2026-08-05 09:30:00', '2026-11-26 13:29:02'),
-(3, 'Tiệm Sách Sinh Viên', 'seller2@bookswap.vn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0902000003', 'https://api.dicebear.com/7.x/avataaars/svg?seed=seller2', 'SELLER', 'ACTIVE', 4.85, '2026-08-10 10:15:00', '2026-11-26 13:29:02'),
-(4, 'Nguyễn Minh Anh', 'minhanh@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0903000004', 'https://api.dicebear.com/7.x/avataaars/svg?seed=minhanh', 'USER', 'ACTIVE', 4.95, '2026-08-15 14:20:00', '2026-11-26 13:29:02'),
-(5, 'Trần Hoàng Nam', 'hoangnam@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0903000005', 'https://api.dicebear.com/7.x/avataaars/svg?seed=hoangnam', 'USER', 'ACTIVE', 4.88, '2026-08-18 16:45:00', '2026-11-26 13:29:02'),
-(6, 'Lê Thu Hà', 'thuha.booklover@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0903000006', 'https://api.dicebear.com/7.x/avataaars/svg?seed=thuha', 'USER', 'ACTIVE', 4.90, '2026-09-01 09:00:00', '2026-11-26 13:29:02'),
-(7, 'Phạm Đức Thắng', 'ducthang.it@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0903000007', 'https://api.dicebear.com/7.x/avataaars/svg?seed=ducthang', 'USER', 'ACTIVE', 4.75, '2026-09-05 11:10:00', '2026-11-26 13:29:02'),
-(8, 'Góc Sách Nhỏ Hà Nội', 'seller3@bookswap.vn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0902000008', 'https://api.dicebear.com/7.x/avataaars/svg?seed=seller3', 'SELLER', 'PENDING', 5.00, '2026-11-20 13:00:00', '2026-11-26 13:29:02'),
-(9, 'Võ Quốc Bảo', 'quocbao.dev@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0903000009', 'https://api.dicebear.com/7.x/avataaars/svg?seed=quocbao', 'USER', 'ACTIVE', 4.80, '2026-09-12 18:30:00', '2026-12-02 03:42:38'),
-(10, 'Đặng Gia Hân', 'giahan.spam@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0903000010', 'https://api.dicebear.com/7.x/avataaars/svg?seed=giahan', 'USER', 'LOCKED', 2.10, '2026-09-20 20:00:00', '2026-11-26 13:29:02');
+(1, 'Quản trị hệ thống', 'admin@bookswap.vn', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwDgwT6SIeMWkbK', '0901000001', 'https://api.dicebear.com/7.x/avataaars/svg?seed=admin', 'ADMIN', 'ACTIVE', 5.00, '2026-08-01 08:00:00', '2026-12-03 13:23:11'),
+(2, 'Nhà Sách Cũ Sài Gòn', 'seller1@bookswap.vn', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0902000002', 'https://api.dicebear.com/7.x/avataaars/svg?seed=seller1', 'SELLER', 'ACTIVE', 4.92, '2026-08-05 09:30:00', '2026-11-26 13:29:02'),
+(3, 'Tiệm Sách Sinh Viên', 'seller2@bookswap.vn', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0902000003', 'https://api.dicebear.com/7.x/avataaars/svg?seed=seller2', 'SELLER', 'ACTIVE', 4.85, '2026-08-10 10:15:00', '2026-11-26 13:29:02'),
+(4, 'Nguyễn Minh Anh', 'minhanh@gmail.com', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0903000004', 'https://api.dicebear.com/7.x/avataaars/svg?seed=minhanh', 'USER', 'ACTIVE', 4.95, '2026-08-15 14:20:00', '2026-11-26 13:29:02'),
+(5, 'Trần Hoàng Nam', 'hoangnam@gmail.com', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0903000005', 'https://api.dicebear.com/7.x/avataaars/svg?seed=hoangnam', 'USER', 'ACTIVE', 4.88, '2026-08-18 16:45:00', '2026-11-26 13:29:02'),
+(6, 'Lê Thu Hà', 'thuha.booklover@gmail.com', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0903000006', 'https://api.dicebear.com/7.x/avataaars/svg?seed=thuha', 'USER', 'ACTIVE', 4.90, '2026-09-01 09:00:00', '2026-11-26 13:29:02'),
+(7, 'Phạm Đức Thắng', 'ducthang.it@gmail.com', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0903000007', 'https://api.dicebear.com/7.x/avataaars/svg?seed=ducthang', 'USER', 'ACTIVE', 4.75, '2026-09-05 11:10:00', '2026-11-26 13:29:02'),
+(8, 'Góc Sách Nhỏ Hà Nội', 'seller3@bookswap.vn', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0902000008', 'https://api.dicebear.com/7.x/avataaars/svg?seed=seller3', 'SELLER', 'PENDING', 5.00, '2026-11-20 13:00:00', '2026-11-26 13:29:02'),
+(9, 'Võ Quốc Bảo', 'quocbao.dev@gmail.com', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0903000009', 'https://api.dicebear.com/7.x/avataaars/svg?seed=quocbao', 'USER', 'ACTIVE', 4.80, '2026-09-12 18:30:00', '2026-12-02 03:42:38'),
+(10, 'Đặng Gia Hân', 'giahan.spam@gmail.com', '$2y$10$jW9VogrzR/IycB8UaXK2EumFcKVrAIWnh3CcAUdwT6SIeMWkbK', '0903000010', 'https://api.dicebear.com/7.x/avataaars/svg?seed=giahan', 'USER', 'LOCKED', 2.10, '2026-09-20 20:00:00', '2026-11-26 13:29:02');
 
 -- --------------------------------------------------------
 
@@ -1369,6 +1370,94 @@ ALTER TABLE `wishlists`
   ADD CONSTRAINT `fk_wishlists_book` FOREIGN KEY (`book_id`) REFERENCES `books` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_wishlists_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_wishlists_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+-- --------------------------------------------------------
+--
+-- Table structure for table `book_reviews` (Đánh giá & bình luận sách có duyệt Admin)
+--
+CREATE TABLE `book_reviews` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `book_id` bigint UNSIGNED NOT NULL,
+  `user_id` bigint UNSIGNED NOT NULL,
+  `rating` tinyint UNSIGNED NOT NULL,
+  `comment` text COLLATE utf8mb4_unicode_ci,
+  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `approval_status` enum('PENDING','APPROVED','REJECTED') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING',
+  `approved_by` bigint UNSIGNED DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_book_reviews_book_status` (`book_id`, `approval_status`),
+  KEY `fk_book_reviews_user` (`user_id`),
+  KEY `fk_book_reviews_approver` (`approved_by`),
+  CONSTRAINT `fk_book_reviews_book` FOREIGN KEY (`book_id`) REFERENCES `books` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_book_reviews_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_book_reviews_approver` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+--
+-- Table structure for table `warehouses` (Kho hàng lưu trữ sách đang bán / trao đổi)
+-- Khi giao dịch bán hoặc trao đổi thành công, trừ thẳng `available_quantity` và tăng `sold_quantity` / `exchanged_quantity`
+--
+CREATE TABLE `warehouses` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `book_id` bigint UNSIGNED NOT NULL,
+  `owner_id` bigint UNSIGNED NOT NULL,
+  `shop_id` bigint UNSIGNED DEFAULT NULL,
+  `listing_type` enum('SELL','EXCHANGE','BOTH') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SELL',
+  `available_quantity` int UNSIGNED NOT NULL DEFAULT '0',
+  `reserved_quantity` int UNSIGNED NOT NULL DEFAULT '0',
+  `sold_quantity` int UNSIGNED NOT NULL DEFAULT '0',
+  `exchanged_quantity` int UNSIGNED NOT NULL DEFAULT '0',
+  `status` enum('ACTIVE','OUT_OF_STOCK','ARCHIVED') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVE',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_warehouses_book` (`book_id`),
+  KEY `fk_warehouses_owner` (`owner_id`),
+  KEY `fk_warehouses_shop` (`shop_id`),
+  CONSTRAINT `fk_warehouses_book` FOREIGN KEY (`book_id`) REFERENCES `books` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_warehouses_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_warehouses_shop` FOREIGN KEY (`shop_id`) REFERENCES `shops` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `warehouses` (`book_id`, `owner_id`, `shop_id`, `listing_type`, `available_quantity`, `reserved_quantity`, `sold_quantity`, `exchanged_quantity`, `status`)
+SELECT
+  `id`,
+  `owner_id`,
+  `shop_id`,
+  `listing_type`,
+  GREATEST(0, `stock_quantity` - `reserved_quantity`),
+  `reserved_quantity`,
+  0,
+  0,
+  IF(GREATEST(0, `stock_quantity` - `reserved_quantity`) > 0, 'ACTIVE', 'OUT_OF_STOCK')
+FROM `books`
+ON DUPLICATE KEY UPDATE
+  `available_quantity` = VALUES(`available_quantity`),
+  `reserved_quantity` = VALUES(`reserved_quantity`),
+  `status` = VALUES(`status`);
+
+-- --------------------------------------------------------
+--
+-- Table structure for table `book_appendices` (Phụ lục sách: mục lục, chương đọc thử, tài liệu đính kèm)
+--
+CREATE TABLE `book_appendices` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `book_id` bigint UNSIGNED NOT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `appendix_type` enum('TABLE_OF_CONTENTS','SAMPLE_CHAPTER','BONUS_MATERIAL','ERRATA','OTHER') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OTHER',
+  `content` longtext COLLATE utf8mb4_unicode_ci,
+  `file_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sort_order` int UNSIGNED NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_book_appendices_book` (`book_id`, `sort_order`),
+  CONSTRAINT `fk_book_appendices_book` FOREIGN KEY (`book_id`) REFERENCES `books` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

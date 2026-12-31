@@ -17,6 +17,7 @@ import { resolveImageUrl } from '../../constants/config';
 import { COLORS, RADIUS, SHADOWS, SPACING } from '../../constants/theme';
 import { RootStackParamList } from '../../navigation/types';
 import { extractErrorMessage } from '../../services/api';
+import { useToast } from '../../contexts/ToastContext';
 import { bookService } from '../../services/bookService';
 import { Book } from '../../types/api';
 
@@ -30,6 +31,7 @@ const APPROVAL_LABEL: Record<string, string> = {
 
 export const MyBooksScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
+  const { showToast, showConfirm } = useToast();
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,25 +62,21 @@ export const MyBooksScreen: React.FC = () => {
   );
 
   const handleDelete = (book: Book) => {
-    Alert.alert(
-      'Xóa sách',
-      `Bạn có chắc muốn xóa cuốn "${book.title}"?`,
-      [
-        { text: 'Hủy', style: 'cancel' },
-        {
-          text: 'Xóa',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await bookService.deleteBook(book.id);
-              setBooks((prev) => prev.filter((item) => item.id !== book.id));
-            } catch (err) {
-              Alert.alert('Lỗi', extractErrorMessage(err, 'Không thể xóa sách.'));
-            }
-          },
-        },
-      ]
-    );
+    showConfirm({
+      title: 'Xóa sách',
+      message: `Bạn có chắc muốn xóa cuốn "${book.title}"?`,
+      confirmText: 'Xóa',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await bookService.deleteBook(book.id);
+          setBooks((prev) => prev.filter((item) => item.id !== book.id));
+          showToast('Đã xóa sách thành công.', 'success');
+        } catch (err) {
+          showToast(extractErrorMessage(err, 'Không thể xóa sách.'), 'error');
+        }
+      },
+    });
   };
 
   if (loading && books.length === 0) {

@@ -169,6 +169,18 @@
                 <span>Gian hàng đối tác</span>
             </a>
 
+            <a href="{{ route('admin.reviews.index') }}" 
+               class="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 {{ request()->routeIs('admin.reviews.*') ? 'bg-clay-light text-clay font-semibold' : 'text-charcoal hover:bg-cream hover:text-clay' }}">
+                <i data-lucide="message-square-heart" class="w-4 h-4 {{ request()->routeIs('admin.reviews.*') ? 'text-clay' : 'text-charcoallight' }}"></i>
+                <span>Đánh giá sách</span>
+            </a>
+
+            <a href="{{ route('admin.warehouses.index') }}" 
+               class="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 {{ request()->routeIs('admin.warehouses.*') ? 'bg-clay-light text-clay font-semibold' : 'text-charcoal hover:bg-cream hover:text-clay' }}">
+                <i data-lucide="warehouse" class="w-4 h-4 {{ request()->routeIs('admin.warehouses.*') ? 'text-clay' : 'text-charcoallight' }}"></i>
+                <span>Kho hàng</span>
+            </a>
+
             <a href="{{ route('admin.vouchers.index') }}" 
                class="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 {{ request()->routeIs('admin.vouchers.*') ? 'bg-clay-light text-clay font-semibold' : 'text-charcoal hover:bg-cream hover:text-clay' }}">
                 <i data-lucide="ticket-percent" class="w-4 h-4 {{ request()->routeIs('admin.vouchers.*') ? 'text-clay' : 'text-charcoallight' }}"></i>

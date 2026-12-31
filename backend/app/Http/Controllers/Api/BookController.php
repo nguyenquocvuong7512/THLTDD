@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Models\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class BookController extends Controller
 {
@@ -31,9 +33,7 @@ class BookController extends Controller
             $query->where('listing_type', $request->input('listing_type'));
         }
 
-        if ($request->filled('approval_status')) {
-            $query->where('approval_status', $request->input('approval_status'));
-        }
+        $query->where('approval_status', 'APPROVED');
 
         if ($request->filled('book_condition')) {
             $query->where('book_condition', $request->input('book_condition'));
@@ -47,8 +47,25 @@ class BookController extends Controller
             $query->where('price', '<=', (float) $request->input('max_price'));
         }
 
+        $sort = $request->input('sort', 'newest');
+        switch ($sort) {
+            case 'price_asc':
+                $query->orderBy('price', 'asc');
+                break;
+            case 'price_desc':
+                $query->orderBy('price', 'desc');
+                break;
+            case 'title_asc':
+                $query->orderBy('title', 'asc');
+                break;
+            case 'newest':
+            default:
+                $query->orderBy('id', 'desc');
+                break;
+        }
+
         $perPage = min((int) $request->input('per_page', 10), 50);
-        $books = $query->orderBy('id', 'desc')->paginate($perPage);
+        $books = $query->paginate($perPage);
 
         return response()->json([
             'success' => true,
@@ -103,8 +120,8 @@ class BookController extends Controller
             'publish_year' => 'nullable|integer|min:1900|max:' . (date('Y') + 1),
             'book_condition' => 'required|in:NEW,LIKE_NEW,GOOD,FAIR',
             'condition_percent' => 'nullable|integer|min:10|max:100',
-            'listing_type' => 'required|in:SALE,EXCHANGE,BOTH',
-            'price' => 'required_if:listing_type,SALE,BOTH|numeric|min:0',
+            'listing_type' => 'required|in:SELL,EXCHANGE,BOTH',
+            'price' => 'required_if:listing_type,SELL,BOTH|numeric|min:0',
             'stock_quantity' => 'nullable|integer|min:1',
             'description' => 'nullable|string',
         ]);
@@ -153,13 +170,26 @@ class BookController extends Controller
             'author' => 'sometimes|string|max:150',
             'book_condition' => 'sometimes|in:NEW,LIKE_NEW,GOOD,FAIR',
             'condition_percent' => 'sometimes|integer|min:10|max:100',
-            'listing_type' => 'sometimes|in:SALE,EXCHANGE,BOTH',
+            'listing_type' => 'sometimes|in:SELL,EXCHANGE,BOTH',
             'price' => 'sometimes|numeric|min:0',
             'stock_quantity' => 'sometimes|integer|min:0',
             'description' => 'nullable|string',
         ]);
 
         $book->update($validated);
+
+        $avail = max(0, (int) $book->stock_quantity - (int) $book->reserved_quantity);
+        Warehouse::updateOrCreate(
+            ['book_id' => $book->id],
+            [
+                'owner_id' => $book->owner_id,
+                'shop_id' => $book->shop_id,
+                'listing_type' => $book->listing_type,
+                'available_quantity' => $avail,
+                'reserved_quantity' => (int) $book->reserved_quantity,
+                'status' => $avail > 0 ? 'ACTIVE' : 'OUT_OF_STOCK',
+            ]
+        );
 
         return response()->json([
             'success' => true,
@@ -224,5 +254,45 @@ class BookController extends Controller
             'message' => 'Tải lên hình ảnh sách thành công',
             'data' => $uploaded,
         ], 201);
+    }
+
+    public function destroyImage(Request $request, string $id, string $imageId): JsonResponse
+    {
+        $book = Book::find($id);
+        if (!$book) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy sách', 'data' => null], 404);
+        }
+        if ((int) $book->owner_id !== (int) $request->user()->id) {
+            return response()->json(['success' => false, 'message' => 'Bạn không có quyền xóa ảnh của sách này', 'data' => null], 403);
+        }
+
+        $image = $book->images()->where('id', $imageId)->first();
+        if (!$image) {
+            return response()->json(['success' => false, 'message' => 'Không tìm thấy hình ảnh', 'data' => null], 404);
+        }
+
+        $wasPrimary = (bool) $image->is_primary;
+        $imageUrl = (string) $image->image_url;
+        $image->delete();
+
+        if (str_starts_with($imageUrl, '/storage/')) {
+            $storagePath = substr($imageUrl, strlen('/storage/'));
+            if ($storagePath !== '' && Storage::disk('public')->exists($storagePath)) {
+                Storage::disk('public')->delete($storagePath);
+            }
+        }
+
+        if ($wasPrimary) {
+            $nextImage = $book->images()->orderBy('sort_order')->first();
+            if ($nextImage) {
+                $nextImage->update(['is_primary' => 1]);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã xóa hình ảnh sách',
+            'data' => null,
+        ]);
     }
 }

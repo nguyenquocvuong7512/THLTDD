@@ -46,6 +46,7 @@ export interface Shop {
   shop_name: string;
   description: string | null;
   pickup_address: string | null;
+  image_url?: string | null;
   approval_status: string;
   rating_avg: string | number;
   books_count?: number;
@@ -58,6 +59,28 @@ export interface BookImage {
   image_url: string;
   is_primary: boolean | number;
   sort_order: number;
+}
+
+export interface BookReview {
+  id: number;
+  book_id: number;
+  user_id: number;
+  rating: number;
+  comment: string | null;
+  image_url: string | null;
+  approval_status: string;
+  created_at?: string;
+  user?: {
+    id: number;
+    full_name: string;
+    avatar_url?: string | null;
+  };
+}
+
+export interface BookReviewsData {
+  reviews: BookReview[];
+  avg_rating: number;
+  total: number;
 }
 
 export interface Book {

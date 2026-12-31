@@ -7,10 +7,12 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExchangeController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ShopController;
 use App\Http\Controllers\Admin\SmartMatchController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
+use App\Http\Controllers\Admin\WarehouseController;
 use Illuminate\Support\Facades\Route;
 
 // Chuyển hướng route gốc về Admin Dashboard
@@ -25,7 +27,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 
     // Protected Admin Routes
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', 'admin'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
         // 1. Dashboard
@@ -56,6 +58,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/shops', [ShopController::class, 'index'])->name('shops.index');
     Route::post('/shops/{shop}/status', [ShopController::class, 'updateStatus'])->name('shops.update_status');
+
+    Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/reviews/{review}/status', [ReviewController::class, 'updateStatus'])->name('reviews.update_status');
+
+    Route::get('/warehouses', [WarehouseController::class, 'index'])->name('warehouses.index');
+    Route::post('/warehouses/{warehouse}/update', [WarehouseController::class, 'update'])->name('warehouses.update');
 
     // 5. Quản lý Đơn hàng & Trao đổi
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');

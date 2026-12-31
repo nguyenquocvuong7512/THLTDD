@@ -93,7 +93,42 @@ export const OrderDetailScreen: React.FC = () => {
   }
 
   const isBuyer = order.buyer_id === user?.id;
-  const canCancel = ['PENDING', 'CONFIRMED'].includes(order.order_status);
+  const isSeller = order.seller_id === user?.id;
+  const canCancel = isBuyer && order.order_status === 'PENDING';
+
+  const nextSellerStatus: 'CONFIRMED' | 'SHIPPING' | 'COMPLETED' | null =
+    order.order_status === 'PENDING'
+      ? 'CONFIRMED'
+      : order.order_status === 'CONFIRMED'
+      ? 'SHIPPING'
+      : order.order_status === 'SHIPPING'
+      ? 'COMPLETED'
+      : null;
+
+  const sellerActionLabel =
+    nextSellerStatus === 'CONFIRMED'
+      ? 'Xác nhận đơn hàng'
+      : nextSellerStatus === 'SHIPPING'
+      ? 'Bắt đầu giao hàng'
+      : nextSellerStatus === 'COMPLETED'
+      ? 'Hoàn thành đơn hàng'
+      : null;
+
+  const handleSellerUpdate = async () => {
+    if (!nextSellerStatus) return;
+    setCancelling(true);
+    try {
+      const res = await orderService.updateOrderStatus(order.id, nextSellerStatus);
+      if (res.success && res.data) {
+        setOrder(res.data);
+        Alert.alert('Thành công', res.message || 'Đã cập nhật trạng thái đơn hàng.');
+      }
+    } catch (err) {
+      Alert.alert('Lỗi', extractErrorMessage(err, 'Không thể cập nhật trạng thái đơn hàng.'));
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -150,6 +185,20 @@ export const OrderDetailScreen: React.FC = () => {
           </Text>
         </View>
       </View>
+
+      {isSeller && nextSellerStatus && sellerActionLabel ? (
+        <TouchableOpacity
+          style={[styles.cancelBtn, { backgroundColor: COLORS.primaryHover, borderColor: COLORS.primaryHover, marginBottom: SPACING.md }]}
+          onPress={handleSellerUpdate}
+          disabled={cancelling}
+        >
+          {cancelling ? (
+            <ActivityIndicator color={COLORS.white} />
+          ) : (
+            <Text style={[styles.cancelBtnText, { color: COLORS.white }]}>{sellerActionLabel}</Text>
+          )}
+        </TouchableOpacity>
+      ) : null}
 
       {canCancel ? (
         <TouchableOpacity

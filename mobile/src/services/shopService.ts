@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { api } from './api';
 import { ApiResponse, Book, PaginatedData, Shop } from '../types/api';
 
@@ -21,6 +22,46 @@ export const shopService = {
   ): Promise<ApiResponse<PaginatedData<Book>>> {
     const res = await api.get<ApiResponse<PaginatedData<Book>>>(`/shops/${id}/books`, {
       params: { page, per_page: perPage },
+    });
+    return res.data;
+  },
+
+  async getMyShop(): Promise<ApiResponse<Shop | null>> {
+    const res = await api.get<ApiResponse<Shop | null>>('/my-shop');
+    return res.data;
+  },
+
+  async registerShop(payload: {
+    shop_name: string;
+    pickup_address: string;
+    description?: string;
+    image?: { uri: string; name?: string; type?: string } | null;
+  }): Promise<ApiResponse<Shop>> {
+    const formData = new FormData();
+    formData.append('shop_name', payload.shop_name);
+    formData.append('pickup_address', payload.pickup_address);
+    if (payload.description) {
+      formData.append('description', payload.description);
+    }
+    if (payload.image) {
+      const name = payload.image.name || `shop_${Date.now()}.jpg`;
+      if (Platform.OS === 'web') {
+        const response = await fetch(payload.image.uri);
+        const blob = await response.blob();
+        formData.append('image', blob, name);
+      } else {
+        formData.append('image', {
+          uri: payload.image.uri,
+          name,
+          type: payload.image.type || 'image/jpeg',
+        } as unknown as Blob);
+      }
+    }
+
+    const res = await api.post<ApiResponse<Shop>>('/shops', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
     });
     return res.data;
   },

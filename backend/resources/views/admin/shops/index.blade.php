@@ -81,10 +81,21 @@
                     <tr class="hover:bg-cream/40 transition-colors">
                         <td class="py-3.5 px-4 font-mono text-charcoallight">#{{ $shop->id }}</td>
                         <td class="py-3.5 px-4">
-                            <span class="font-title font-semibold text-charcoal text-xs block">{{ $shop->shop_name }}</span>
-                            <span class="text-[11px] text-charcoallight line-clamp-1 max-w-xs mt-0.5">
-                                {{ $shop->description ?? 'Chưa có mô tả giới thiệu' }}
-                            </span>
+                            <div class="flex items-center gap-2.5">
+                                @if($shop->image_url)
+                                    <img src="{{ asset($shop->image_url) }}" alt="{{ $shop->shop_name }}" class="w-10 h-10 rounded-lg object-cover border border-warmborder shrink-0">
+                                @else
+                                    <div class="w-10 h-10 rounded-lg bg-honey-light text-honey-dark flex items-center justify-center shrink-0">
+                                        <i data-lucide="store" class="w-4 h-4"></i>
+                                    </div>
+                                @endif
+                                <div>
+                                    <span class="font-title font-semibold text-charcoal text-xs block">{{ $shop->shop_name }}</span>
+                                    <span class="text-[11px] text-charcoallight line-clamp-1 max-w-xs mt-0.5">
+                                        {{ $shop->description ?? 'Chưa có mô tả giới thiệu' }}
+                                    </span>
+                                </div>
+                            </div>
                         </td>
                         <td class="py-3.5 px-4">
                             <span class="font-medium text-charcoal block">{{ $shop->seller->full_name ?? 'N/A' }}</span>

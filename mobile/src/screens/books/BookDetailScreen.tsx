@@ -5,10 +5,12 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { bookService } from '../../services/bookService';
@@ -16,7 +18,9 @@ import { orderService } from '../../services/orderService';
 import { wishlistService } from '../../services/wishlistService';
 import { extractErrorMessage } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { Book } from '../../types/api';
+import { useCart } from '../../contexts/CartContext';
+import { useToast } from '../../contexts/ToastContext';
+import { Book, BookReview } from '../../types/api';
 import { StateView } from '../../components/StateView';
 import { COLORS, RADIUS, SHADOWS, SPACING } from '../../constants/theme';
 import { resolveImageUrl } from '../../constants/config';
@@ -27,10 +31,22 @@ type Props = NativeStackScreenProps<RootStackParamList, 'BookDetail'>;
 export const BookDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const { bookId } = route.params;
   const { user } = useAuth();
+  const { addToCart, totalCount } = useCart();
+  const { showToast } = useToast();
+  const [reviews, setReviews] = useState<BookReview[]>([]);
+  const [avgRating, setAvgRating] = useState(0);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewImage, setReviewImage] = useState<{ uri: string; name?: string; type?: string } | null>(null);
+  const [submittingReview, setSubmittingReview] = useState(false);
   const [book, setBook] = useState<Book | null>(null);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [togglingWish, setTogglingWish] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [voucherCode, setVoucherCode] = useState('');
+  const [applyingVoucher, setApplyingVoucher] = useState(false);
+  const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discountAmount: number } | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -39,10 +55,15 @@ export const BookDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     setLoading(true);
     setError(null);
     try {
-      const [bookRes, wishRes] = await Promise.all([
+      const [bookRes, wishRes, reviewsRes] = await Promise.all([
         bookService.getBookDetail(bookId),
         wishlistService.checkWishlist(bookId).catch(() => null),
+        bookService.getBookReviews(bookId).catch(() => null),
       ]);
+      if (reviewsRes?.success && reviewsRes.data) {
+        setReviews(reviewsRes.data.reviews || []);
+        setAvgRating(reviewsRes.data.avg_rating || 0);
+      }
       if (bookRes.success) {
         setBook(bookRes.data);
       }
@@ -161,52 +182,68 @@ export const BookDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
           {book.owner_id !== user?.id ? (
             <View style={styles.tradeActions}>
-              {['SALE', 'BOTH'].includes(book.listing_type) ? (
-                <TouchableOpacity
-                  style={styles.buyBtn}
-                  disabled={ordering}
-                  onPress={() => {
-                    Alert.alert(
-                      'Xác nhận đặt mua',
-                      `Đặt mua "${book.title}" với giá ${Number(book.price || 0).toLocaleString('vi-VN')} đ (COD)?`,
-                      [
-                        { text: 'Hủy', style: 'cancel' },
-                        {
-                          text: 'Đặt mua',
-                          onPress: async () => {
-                            setOrdering(true);
-                            try {
-                              const res = await orderService.createOrder({
-                                book_id: book.id,
-                                quantity: 1,
-                                payment_method: 'COD',
-                              });
-                              if (res.success && res.data) {
-                                Alert.alert('Thành công', 'Đã tạo đơn hàng.', [
-                                  {
-                                    text: 'Xem đơn hàng',
-                                    onPress: () =>
-                                      navigation.navigate('OrderDetail', { orderId: res.data.id }),
-                                  },
-                                ]);
+              {['SELL', 'BOTH'].includes(book.listing_type) ? (
+                  <View style={styles.actionButtonsRow}>
+                    <TouchableOpacity
+                      style={styles.buyBtn}
+                      disabled={ordering}
+                    onPress={() => {
+                      const basePrice = Number(book.price || 0);
+                      const discount = appliedVoucher ? appliedVoucher.discountAmount : 0;
+                      const estimatedTotal = Math.max(0, basePrice - discount) + 20000;
+                      Alert.alert(
+                        'Xác nhận đặt mua',
+                        `Đặt mua "${book.title}"?\nTạm tính: ${estimatedTotal.toLocaleString('vi-VN')} đ (COD, gồm 20.000 đ phí ship${appliedVoucher ? `, đã giảm ${discount.toLocaleString('vi-VN')} đ` : ''})`,
+                        [
+                          { text: 'Hủy', style: 'cancel' },
+                          {
+                            text: 'Đặt mua',
+                            onPress: async () => {
+                              setOrdering(true);
+                              try {
+                                const res = await orderService.createOrder({
+                                  book_id: book.id,
+                                  quantity: 1,
+                                  payment_method: 'COD',
+                                  voucher_code: appliedVoucher?.code || null,
+                                });
+                                if (res.success && res.data) {
+                                  Alert.alert('Thành công', 'Đã tạo đơn hàng.', [
+                                    {
+                                      text: 'Xem đơn hàng',
+                                      onPress: () =>
+                                        navigation.navigate('OrderDetail', { orderId: res.data.id }),
+                                    },
+                                  ]);
+                                }
+                              } catch (err) {
+                                Alert.alert('Lỗi', extractErrorMessage(err, 'Không thể tạo đơn hàng.'));
+                              } finally {
+                                setOrdering(false);
                               }
-                            } catch (err) {
-                              Alert.alert('Lỗi', extractErrorMessage(err, 'Không thể tạo đơn hàng.'));
-                            } finally {
-                              setOrdering(false);
-                            }
+                            },
                           },
-                        },
-                      ]
-                    );
-                  }}
-                >
+                        ]
+                      );
+                    }}
+                  >
                   {ordering ? (
                     <ActivityIndicator color={COLORS.white} />
                   ) : (
                     <Text style={styles.buyBtnText}>Đặt mua sách</Text>
                   )}
                 </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.cartBtn}
+                      onPress={() => {
+                        addToCart(book, 1);
+                        showToast(`Đã thêm "${book.title}" vào giỏ hàng (${totalCount + 1})`, 'success');
+                      }}
+                    >
+                      <Ionicons name="cart-outline" size={18} color={COLORS.primaryHover} />
+                      <Text style={styles.cartBtnText}>Thêm giỏ hàng</Text>
+                    </TouchableOpacity>
+                  </View>
               ) : null}
 
               {['EXCHANGE', 'BOTH'].includes(book.listing_type) ? (
@@ -233,6 +270,30 @@ export const BookDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           {book.description || 'Người đăng chưa cập nhật mô tả chi tiết cho cuốn sách này.'}
         </Text>
       </View>
+
+      <TouchableOpacity
+        style={styles.reviewNavCard}
+        activeOpacity={0.8}
+        onPress={() =>
+          navigation.navigate('BookReviews', {
+            bookId: book.id,
+            bookTitle: book.title,
+          })
+        }
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+          <Ionicons name="star" size={20} color={COLORS.warningText} />
+          <View>
+            <Text style={styles.descTitle}>Đánh giá & Bình luận</Text>
+            <Text style={{ fontSize: 12, color: COLORS.indigoMuted }}>
+              {reviews.length > 0
+                ? `${avgRating} ★ (${reviews.length} đánh giá đã duyệt)`
+                : 'Xem & viết đánh giá cho sách này'}
+            </Text>
+          </View>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={COLORS.indigoLight} />
+      </TouchableOpacity>
     </ScrollView>
   );
 };
@@ -311,7 +372,8 @@ const styles = StyleSheet.create({
   },
   descTitle: { fontSize: 16, fontWeight: '800', color: COLORS.indigo, marginBottom: SPACING.sm },
   descText: { fontSize: 14, color: COLORS.indigoMuted, lineHeight: 22 },
-  tradeActions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md },
+  tradeActions: { flexDirection: 'column', gap: SPACING.sm, marginTop: SPACING.md },
+  actionButtonsRow: { flexDirection: 'row', gap: SPACING.sm },
   buyBtn: {
     flex: 1,
     backgroundColor: COLORS.primaryHover,
@@ -320,6 +382,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buyBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
+  cartBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 6,
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 1,
+    borderColor: COLORS.primaryHover,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBtnText: { color: COLORS.primaryHover, fontSize: 14, fontWeight: '800' },
   exchangeBtn: {
     flex: 1,
     backgroundColor: COLORS.purpleText,
@@ -328,4 +403,118 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   exchangeBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
+  reviewNavCard: {
+    backgroundColor: COLORS.surface,
+    marginTop: SPACING.md,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    ...SHADOWS.soft,
+  },
+  otherReviewsTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.indigo,
+    marginBottom: SPACING.sm,
+  },
+  reviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+  },
+  avgBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.warningBg,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  avgText: { fontSize: 12, fontWeight: '700', color: COLORS.warningText },
+  reviewForm: {
+    backgroundColor: COLORS.surfaceWarm,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  reviewFormLabel: { fontSize: 13, fontWeight: '700', color: COLORS.indigo, marginBottom: 6 },
+  starsRow: { flexDirection: 'row', gap: 6, marginBottom: SPACING.sm },
+  reviewInput: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: COLORS.indigo,
+    minHeight: 72,
+    textAlignVertical: 'top',
+  },
+  reviewActionsRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
+  },
+  pickReviewImgBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.primaryHover,
+    backgroundColor: COLORS.primaryLight,
+  },
+  pickReviewImgText: { fontSize: 13, fontWeight: '700', color: COLORS.primaryHover },
+  submitReviewBtn: {
+    flex: 1,
+    backgroundColor: COLORS.primaryHover,
+    borderRadius: RADIUS.md,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submitReviewText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
+  reviewPreviewWrap: { position: 'relative', marginTop: SPACING.sm, alignSelf: 'flex-start' },
+  reviewPreviewImg: { width: 80, height: 80, borderRadius: RADIUS.sm },
+  removeReviewImg: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
+  },
+  emptyReviewText: { fontSize: 13, color: COLORS.indigoMuted, fontStyle: 'italic' },
+  reviewItem: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+    paddingTop: SPACING.md,
+    marginTop: SPACING.sm,
+  },
+  reviewItemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  reviewUser: { fontSize: 13, fontWeight: '700', color: COLORS.indigo },
+  reviewStarsSmall: { flexDirection: 'row', gap: 2 },
+  reviewComment: { fontSize: 13, color: COLORS.indigoMuted, lineHeight: 19 },
+  reviewImg: {
+    width: 120,
+    height: 120,
+    borderRadius: RADIUS.sm,
+    marginTop: SPACING.xs,
+    backgroundColor: COLORS.surfaceWarm,
+  },
 });

@@ -1,5 +1,6 @@
+import { Platform } from 'react-native';
 import { api } from './api';
-import { ApiResponse, Book, BookImage, PaginatedData } from '../types/api';
+import { ApiResponse, Book, BookImage, BookReviewsData, PaginatedData } from '../types/api';
 
 export interface BookPayload {
   category_id: number;
@@ -23,6 +24,7 @@ export interface BookQueryParams {
   book_condition?: string;
   min_price?: number;
   max_price?: number;
+  sort?: 'newest' | 'price_asc' | 'price_desc' | 'title_asc' | string;
   page?: number;
   per_page?: number;
 }
@@ -65,17 +67,70 @@ export const bookService = {
     files: Array<{ uri: string; name?: string; type?: string }>
   ): Promise<ApiResponse<BookImage[]>> {
     const formData = new FormData();
-    files.forEach((file, index) => {
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
       const name = file.name || `book_${id}_${index}.jpg`;
       const type = file.type || 'image/jpeg';
-      formData.append('images[]', {
-        uri: file.uri,
-        name,
-        type,
-      } as unknown as Blob);
-    });
+      if (Platform.OS === 'web') {
+        const response = await fetch(file.uri);
+        const blob = await response.blob();
+        formData.append('images[]', blob, name);
+      } else {
+        formData.append('images[]', {
+          uri: file.uri,
+          name,
+          type,
+        } as unknown as Blob);
+      }
+    }
 
     const res = await api.post<ApiResponse<BookImage[]>>(`/books/${id}/images`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data;
+  },
+
+  async deleteBookImage(bookId: number, imageId: number): Promise<ApiResponse<null>> {
+    const res = await api.delete<ApiResponse<null>>(`/books/${bookId}/images/${imageId}`);
+    return res.data;
+  },
+
+  async getBookReviews(bookId: number): Promise<ApiResponse<BookReviewsData>> {
+    const res = await api.get<ApiResponse<BookReviewsData>>(`/books/${bookId}/reviews`);
+    return res.data;
+  },
+
+  async createBookReview(
+    bookId: number,
+    payload: {
+      rating: number;
+      comment?: string;
+      image?: { uri: string; name?: string; type?: string } | null;
+    }
+  ): Promise<ApiResponse<unknown>> {
+    const formData = new FormData();
+    formData.append('rating', String(payload.rating));
+    if (payload.comment) {
+      formData.append('comment', payload.comment);
+    }
+    if (payload.image) {
+      const name = payload.image.name || `review_${Date.now()}.jpg`;
+      if (Platform.OS === 'web') {
+        const response = await fetch(payload.image.uri);
+        const blob = await response.blob();
+        formData.append('image', blob, name);
+      } else {
+        formData.append('image', {
+          uri: payload.image.uri,
+          name,
+          type: payload.image.type || 'image/jpeg',
+        } as unknown as Blob);
+      }
+    }
+
+    const res = await api.post<ApiResponse<unknown>>(`/books/${bookId}/reviews`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
