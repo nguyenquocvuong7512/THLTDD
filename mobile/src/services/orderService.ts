@@ -4,7 +4,7 @@ import { ApiResponse, Order, PaginatedData } from '../types/api';
 export interface CreateOrderPayload {
   book_id: number;
   quantity: number;
-  payment_method?: 'COD' | 'BANK_TRANSFER' | 'WALLET';
+  payment_method?: 'COD' | 'BANK_TRANSFER' | 'EWALLET';
   voucher_code?: string | null;
   note?: string | null;
 }

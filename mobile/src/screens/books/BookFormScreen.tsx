@@ -97,7 +97,7 @@ export const BookFormScreen: React.FC = () => {
             setCategoryId(b.category_id);
             setBookCondition(b.book_condition || 'GOOD');
             setConditionPercent(String(b.condition_percent || 90));
-            setListingType(b.listing_type || 'SALE');
+            setListingType(b.listing_type || 'SELL');
             setPrice(String(b.price ?? 0));
             setStockQuantity(String(b.stock_quantity || 1));
             setIsbn(b.isbn || '');

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 class BookReviewController extends Controller
 {
-    public function index(string $id): JsonResponse
+    public function index(Request $request, string $id): JsonResponse
     {
         $book = Book::find($id);
         if (!$book) {
@@ -19,6 +19,21 @@ class BookReviewController extends Controller
                 'message' => 'Không tìm thấy sách',
                 'data' => null,
             ], 404);
+        }
+
+        if ($book->approval_status !== 'APPROVED') {
+            $authUser = $request->user('sanctum');
+            $canView = $authUser && (
+                (int) $book->owner_id === (int) $authUser->id
+                || strtoupper((string) $authUser->role) === 'ADMIN'
+            );
+            if (!$canView) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không tìm thấy sách',
+                    'data' => null,
+                ], 404);
+            }
         }
 
         $reviews = BookReview::with(['user:id,full_name,avatar_url'])

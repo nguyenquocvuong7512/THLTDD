@@ -95,7 +95,7 @@ export interface Book {
   publish_year: number | null;
   book_condition: 'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR' | string;
   condition_percent: number;
-  listing_type: 'SALE' | 'EXCHANGE' | 'BOTH' | string;
+  listing_type: 'SELL' | 'EXCHANGE' | 'BOTH' | string;
   price: string | number;
   stock_quantity: number;
   reserved_quantity: number;
@@ -125,7 +125,8 @@ export interface OrderItem {
   book_id: number;
   quantity: number;
   unit_price: string | number;
-  subtotal: string | number;
+  line_total: string | number;
+  subtotal?: string | number;
   book?: Pick<Book, 'id' | 'title' | 'author' | 'price'> | null;
 }
 
@@ -134,12 +135,14 @@ export interface Order {
   order_code: string;
   buyer_id: number;
   seller_id: number;
-  shop_id: number | null;
+  shop_id?: number | null;
   shipping_address_id: number | null;
-  total_amount: string | number;
+  subtotal_amount?: string | number;
+  discount_amount?: string | number;
   shipping_fee: string | number;
-  final_amount: string | number;
-  payment_method: string;
+  total_amount: string | number;
+  final_amount?: string | number;
+  payment_method: 'COD' | 'BANK_TRANSFER' | 'EWALLET' | string;
   payment_status: string;
   order_status: string;
   note: string | null;

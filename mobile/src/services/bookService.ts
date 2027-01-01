@@ -11,7 +11,7 @@ export interface BookPayload {
   publish_year?: number | null;
   book_condition: 'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR' | string;
   condition_percent?: number;
-  listing_type: 'SALE' | 'EXCHANGE' | 'BOTH' | string;
+  listing_type: 'SELL' | 'EXCHANGE' | 'BOTH' | string;
   price?: number;
   stock_quantity?: number;
   description?: string | null;
@@ -20,7 +20,7 @@ export interface BookPayload {
 export interface BookQueryParams {
   q?: string;
   category_id?: number;
-  listing_type?: 'SALE' | 'EXCHANGE' | 'BOTH' | string;
+  listing_type?: 'SELL' | 'EXCHANGE' | 'BOTH' | string;
   book_condition?: string;
   min_price?: number;
   max_price?: number;

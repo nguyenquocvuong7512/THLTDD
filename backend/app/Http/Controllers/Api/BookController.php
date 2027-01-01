@@ -30,7 +30,11 @@ class BookController extends Controller
         }
 
         if ($request->filled('listing_type')) {
-            $query->where('listing_type', $request->input('listing_type'));
+            $listingType = strtoupper(trim((string) $request->input('listing_type')));
+            if ($listingType === 'SALE') {
+                $listingType = 'SELL';
+            }
+            $query->where('listing_type', $listingType);
         }
 
         $query->where('approval_status', 'APPROVED');
@@ -74,7 +78,7 @@ class BookController extends Controller
         ]);
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
         $book = Book::with(['category:id,name,slug', 'owner:id,full_name', 'shop:id,shop_name', 'primaryImage', 'images'])
             ->find($id);
@@ -85,6 +89,22 @@ class BookController extends Controller
                 'message' => 'Không tìm thấy sách',
                 'data' => null,
             ], 404);
+        }
+
+        if ($book->approval_status !== 'APPROVED') {
+            $authUser = $request->user('sanctum');
+            $canViewUnapproved = $authUser && (
+                (int) $book->owner_id === (int) $authUser->id
+                || strtoupper((string) $authUser->role) === 'ADMIN'
+            );
+
+            if (!$canViewUnapproved) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không tìm thấy sách',
+                    'data' => null,
+                ], 404);
+            }
         }
 
         return response()->json([

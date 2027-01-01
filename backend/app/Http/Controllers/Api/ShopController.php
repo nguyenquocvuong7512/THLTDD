@@ -13,7 +13,7 @@ class ShopController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Shop::with(['seller:id,full_name,avatar_url,trust_score'])
-            ->withCount('books')
+            ->withCount(['books' => fn ($q) => $q->where('approval_status', 'APPROVED')])
             ->where('approval_status', 'APPROVED');
 
         if ($request->filled('q')) {
@@ -31,10 +31,10 @@ class ShopController extends Controller
         ]);
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
         $shop = Shop::with(['seller:id,full_name,avatar_url,trust_score'])
-            ->withCount('books')
+            ->withCount(['books' => fn ($q) => $q->where('approval_status', 'APPROVED')])
             ->find($id);
 
         if (!$shop) {
@@ -43,6 +43,21 @@ class ShopController extends Controller
                 'message' => 'Không tìm thấy cửa hàng',
                 'data' => null,
             ], 404);
+        }
+
+        if ($shop->approval_status !== 'APPROVED') {
+            $authUser = $request->user('sanctum');
+            $canView = $authUser && (
+                (int) $shop->seller_id === (int) $authUser->id
+                || strtoupper((string) $authUser->role) === 'ADMIN'
+            );
+            if (!$canView) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không tìm thấy cửa hàng',
+                    'data' => null,
+                ], 404);
+            }
         }
 
         return response()->json([
@@ -61,6 +76,21 @@ class ShopController extends Controller
                 'message' => 'Không tìm thấy cửa hàng',
                 'data' => null,
             ], 404);
+        }
+
+        if ($shop->approval_status !== 'APPROVED') {
+            $authUser = $request->user('sanctum');
+            $canView = $authUser && (
+                (int) $shop->seller_id === (int) $authUser->id
+                || strtoupper((string) $authUser->role) === 'ADMIN'
+            );
+            if (!$canView) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không tìm thấy cửa hàng',
+                    'data' => null,
+                ], 404);
+            }
         }
 
         $perPage = min((int) $request->input('per_page', 10), 50);

@@ -228,7 +228,7 @@ export const DiscoveryScreen: React.FC = () => {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: SPACING.md }}>
                 {[
                   { value: null, label: 'Tất cả' },
-                  { value: 'SALE', label: 'Chỉ bán' },
+                  { value: 'SELL', label: 'Chỉ bán' },
                   { value: 'EXCHANGE', label: 'Chỉ trao đổi' },
                   { value: 'BOTH', label: 'Bán & Trao đổi' },
                 ].map((opt) => (

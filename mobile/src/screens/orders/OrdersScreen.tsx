@@ -152,7 +152,7 @@ export const OrdersScreen: React.FC = () => {
 
               <View style={styles.cardBottom}>
                 <Text style={styles.amount}>
-                  {Number(item.final_amount || 0).toLocaleString('vi-VN')} đ
+                  {Number(item.total_amount ?? item.final_amount ?? 0).toLocaleString('vi-VN')} đ
                 </Text>
                 <Text style={styles.detailLink}>Xem chi tiết →</Text>
               </View>

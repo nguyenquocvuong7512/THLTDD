@@ -172,7 +172,7 @@ export const OrderDetailScreen: React.FC = () => {
               </Text>
             </View>
             <Text style={styles.itemPrice}>
-              {Number(item.subtotal).toLocaleString('vi-VN')} đ
+              {Number(item.line_total ?? item.subtotal ?? 0).toLocaleString('vi-VN')} đ
             </Text>
           </TouchableOpacity>
         ))}
@@ -181,7 +181,7 @@ export const OrderDetailScreen: React.FC = () => {
         <View style={styles.rowBetween}>
           <Text style={styles.totalLabel}>Tổng thanh toán</Text>
           <Text style={styles.totalValue}>
-            {Number(order.final_amount || 0).toLocaleString('vi-VN')} đ
+            {Number(order.total_amount ?? order.final_amount ?? 0).toLocaleString('vi-VN')} đ
           </Text>
         </View>
       </View>

@@ -74,11 +74,15 @@ class OrderController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        if ($request->filled('payment_method') && strtoupper(trim((string) $request->input('payment_method'))) === 'WALLET') {
+            $request->merge(['payment_method' => 'EWALLET']);
+        }
+
         $validated = $request->validate([
             'book_id' => 'required|integer|exists:books,id',
             'quantity' => 'required|integer|min:1|max:10',
             'shipping_address_id' => 'nullable|integer|exists:user_addresses,id',
-            'payment_method' => 'nullable|in:COD,BANK_TRANSFER,WALLET',
+            'payment_method' => 'nullable|in:COD,BANK_TRANSFER,EWALLET',
             'voucher_code' => 'nullable|string|max:50',
             'note' => 'nullable|string|max:500',
         ]);
@@ -102,7 +106,7 @@ class OrderController extends Controller
             ], 422);
         }
 
-        if (!in_array($book->listing_type, ['SALE', 'BOTH'], true)) {
+        if (!in_array($book->listing_type, ['SELL', 'BOTH'], true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Sách này chỉ hỗ trợ trao đổi, không bán trực tiếp',
@@ -182,7 +186,7 @@ class OrderController extends Controller
                 'book_id' => $book->id,
                 'quantity' => $qty,
                 'unit_price' => $book->price,
-                'subtotal' => $subtotal,
+                'line_total' => $subtotal,
             ]);
 
             $book->increment('reserved_quantity', $qty);
